@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini-Juspay Smart Router Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #0a0e17;
+            --bg-surface: rgba(16, 22, 35, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --primary: #4f46e5;
+            --primary-glow: rgba(79, 70, 229, 0.4);
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.4);
+            --warning: #f59e0b;
+            --warning-glow: rgba(245, 158, 11, 0.4);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.4);
+            --font-outfit: 'Outfit', sans-serif;
+            --font-inter: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            font-family: var(--font-inter);
+            min-height: 100vh;
+            padding: 2rem;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.5rem;
+        }
+
+        h1 {
+            font-family: var(--font-outfit);
+            font-weight: 700;
+            font-size: 2.25rem;
+            background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            backdrop-filter: blur(8px);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--success);
+            box-shadow: 0 0 8px var(--success-glow);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        /* Dashboard Grid Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .dashboard-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Glassmorphism Card Style */
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .card-title {
+            font-family: var(--font-outfit);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Gateway Card Specifics */
+        .gateway-card {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .gateway-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), #a5b4fc);
+        }
+
+        .gateway-card.open-circuit::before {
+            background: linear-gradient(90deg, var(--danger), #fca5a5);
+        }
+
+        .gateway-card.half-open-circuit::before {
+            background: linear-gradient(90deg, var(--warning), #fde047);
+        }
+
+        .gateway-status-badge {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            letter-spacing: 0.05em;
+        }
+
+        .badge-closed {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .badge-open {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.1);
+        }
+
+        .badge-half-open {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .metric-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-value {
+            font-family: var(--font-outfit);
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        /* Chaos Config list */
+        .active-chaos-indicators {
+            margin-top: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            min-height: 24px;
+        }
+
+        .chaos-indicator {
+            font-size: 0.7rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            font-weight: 500;
+        }
+
+        /* Simulation Form and Controls */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.35rem;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem;
+            color: var(--text-primary);
+            font-family: var(--font-inter);
+            font-size: 0.9rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-glow);
+        }
+
+        button {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary) 0%, #6366f1 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            padding: 0.85rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: var(--font-outfit);
+            cursor: pointer;
+            transition: opacity 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        button:hover {
+            opacity: 0.9;
+            box-shadow: 0 4px 16px var(--primary-glow);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        /* Chaos Controller Actions */
+        .chaos-gateway-row {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 1rem 0;
+        }
+
+        .chaos-gateway-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .chaos-gateway-row:first-child {
+            padding-top: 0;
+        }
+
+        .chaos-gateway-title {
+            font-family: var(--font-outfit);
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+            color: #a5b4fc;
+        }
+
+        .chaos-actions-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .chaos-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 0.8rem;
+            padding: 0.5rem;
+            box-shadow: none;
+        }
+
+        .chaos-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+        }
+
+        .chaos-btn.active {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.4);
+        }
+
+        .latency-input-group {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .latency-input-group input {
+            padding: 0.4rem;
+            font-size: 0.8rem;
+        }
+
+        .latency-input-group button {
+            width: auto;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.8rem;
+            box-shadow: none;
+        }
+
+        /* Ledger Table Section */
+        .ledger-section {
+            margin-top: 2rem;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: var(--bg-surface);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.875rem;
+        }
+
+        th, td {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .status-tag {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .tag-success {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+        }
+
+        .tag-failed {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+        }
+
+        .tag-pending {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+        }
+
+        .tag-initiated {
+            background: rgba(99, 102, 241, 0.15);
+            color: #818cf8;
+        }
+
+        /* API Result Box */
+        .response-console {
+            background: #05070c;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #34d399;
+            height: 172px;
+            overflow-y: auto;
+        }
+
+        .response-console.error {
+            color: #f87171;
+        }
+
+        .response-header {
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Mini-Juspay Smart Router Monitor</h1>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">High-Throughput Financial Middleware Operations Panel</p>
+            </div>
+            <div class="system-status">
+                <span class="status-dot"></span>
+                <span>System Connected</span>
+            </div>
+        </header>
+
+        <!-- Gateway Status Row -->
+        <div class="dashboard-grid" id="gateway-container">
+            <!-- Dynamically populated -->
+        </div>
+
+        <!-- Controls Row -->
+        <div class="dashboard-row-2">
+            <!-- Chaos Controller Card -->
+            <div class="card">
+                <div class="card-title">
+                    <span>Administrative Chaos Panel</span>
+                    <span style="font-size: 0.8rem; color: var(--text-secondary); font-weight: normal;">Inject Performance Degradation</span>
+                </div>
+                <div id="chaos-container">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+
+            <!-- Transaction Simulator Card -->
+            <div class="card">
+                <div class="card-title">Transaction Simulator</div>
+                <form id="payment-form" onsubmit="submitPayment(event)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="tx_id">Transaction ID</label>
+                            <input type="text" id="tx_id" required readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="idem_key">Idempotency Key</label>
+                            <input type="text" id="idem_key" required readonly>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="amount">Amount (USD)</label>
+                            <input type="number" id="amount" value="150.00" min="0.01" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="payment_method">Payment Method</label>
+                            <select id="payment_method">
+                                <option value="credit_card">Credit Card</option>
+                                <option value="net_banking">Net Banking</option>
+                                <option value="upi">UPI Wallet</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-top: 1rem;">
+                        <button type="submit">Initiate Transaction</button>
+                        <button type="button" class="chaos-btn" style="box-shadow: none;" onclick="regenerateKeys()">New Key</button>
+                    </div>
+                </form>
+                <div style="margin-top: 1.5rem;">
+                    <div class="response-header">API Client Console</div>
+                    <div class="response-console" id="console-output">Ready to execute payment transaction.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transaction Ledger Section -->
+        <div class="card ledger-section">
+            <div class="card-title">Transaction Ledger Board</div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Created At</th>
+                            <th>Transaction ID</th>
+                            <th>Merchant ID</th>
+                            <th>Amount</th>
+                            <th>Currency</th>
+                            <th>Payment Method</th>
+                            <th>Active Route</th>
+                            <th>State</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ledger-body">
+                        <tr>
+                            <td colspan="8" style="text-align: center; color: var(--text-secondary);">Loading transaction logs...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Auto generate transaction ID and Idempotency key on load
+        function regenerateKeys() {
+            const txId = 'TX-' + Math.floor(100000 + Math.random() * 900000);
+            const idemKey = 'IDEM-' + Math.random().toString(36).substring(2, 15).toUpperCase();
+            document.getElementById('tx_id').value = txId;
+            document.getElementById('idem_key').value = idemKey;
+        }
+
+        // Initialize values
+        regenerateKeys();
+
+        // Print to mock console helper
+        function printToConsole(data, isError = false) {
+            const consoleBox = document.getElementById('console-output');
+            if (isError) {
+                consoleBox.classList.add('error');
+            } else {
+                consoleBox.classList.remove('error');
+            }
+            consoleBox.innerText = typeof data === 'object' ? JSON.stringify(data, null, 2) : data;
+            consoleBox.scrollTop = consoleBox.scrollHeight;
+        }
+
+        // Get current statistics of gateways
+        async function fetchGatewayStatus() {
+            try {
+                const response = await fetch('/api/v1/gateways/status');
+                if (!response.ok) throw new Error('Failed to fetch gateway metrics');
+                const gateways = await response.json();
+                renderGatewayCards(gateways);
+                renderChaosPanel(gateways);
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // Get ledger logs
+        async function fetchTransactions() {
+            try {
+                const response = await fetch('/api/v1/payments/transactions');
+                if (!response.ok) throw new Error('Failed to fetch ledger transactions');
+                const transactions = await response.json();
+                renderLedgerTable(transactions);
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function renderGatewayCards(gateways) {
+            const container = document.getElementById('gateway-container');
+            container.innerHTML = '';
+
+            gateways.forEach(g => {
+                const card = document.createElement('div');
+                card.className = `card gateway-card`;
+                
+                let stateClass = 'badge-closed';
+                if (g.state === 'OPEN') {
+                    stateClass = 'badge-open';
+                    card.classList.add('open-circuit');
+                } else if (g.state === 'HALF-OPEN') {
+                    stateClass = 'badge-half-open';
+                    card.classList.add('half-open-circuit');
+                }
+
+                // Compile active chaos indicators
+                let chaosIndicatorsHTML = '';
+                if (g.chaos.outage) {
+                    chaosIndicatorsHTML += `<span class="chaos-indicator">Outage Active</span>`;
+                }
+                if (g.chaos.latency_ms > 0) {
+                    chaosIndicatorsHTML += `<span class="chaos-indicator">+${g.chaos.latency_ms}ms Latency</span>`;
+                }
+                if (g.chaos.corrupt) {
+                    chaosIndicatorsHTML += `<span class="chaos-indicator">Corrupt Active</span>`;
+                }
+
+                card.innerHTML = `
+                    <div class="card-title">
+                        <span>${g.name}</span>
+                        <span class="gateway-status-badge ${stateClass}">${g.state}</span>
+                    </div>
+                    <div class="metrics-grid">
+                        <div class="metric-item">
+                            <div class="metric-label">Route Score</div>
+                            <div class="metric-value">${g.score}</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-label">Success Rate</div>
+                            <div class="metric-value">${g.success_rate}%</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-label">Avg Latency</div>
+                            <div class="metric-value">${g.avg_latency_ms}ms</div>
+                        </div>
+                    </div>
+                    <div class="active-chaos-indicators">
+                        ${chaosIndicatorsHTML}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderChaosPanel(gateways) {
+            const container = document.getElementById('chaos-container');
+            // Keep input values if they exist to avoid resetting typing
+            const currentInputs = {};
+            container.querySelectorAll('.latency-val-input').forEach(input => {
+                currentInputs[input.dataset.gateway] = input.value;
+            });
+
+            container.innerHTML = '';
+
+            gateways.forEach(g => {
+                const row = document.createElement('div');
+                row.className = 'chaos-gateway-row';
+
+                const savedVal = currentInputs[g.id] !== undefined ? currentInputs[g.id] : (g.chaos.latency_ms || '');
+
+                row.innerHTML = `
+                    <div class="chaos-gateway-title">${g.name} Configurations</div>
+                    <div class="chaos-actions-grid">
+                        <div class="latency-input-group">
+                            <input type="number" class="latency-val-input" data-gateway="${g.id}" value="${savedVal}" placeholder="Latency (ms)" min="0" max="8000">
+                            <button onclick="setLatency('${g.id}')">Apply</button>
+                        </div>
+                        <button class="chaos-btn ${g.chaos.outage ? 'active' : ''}" onclick="toggleOutage('${g.id}', ${!g.chaos.outage})">
+                            ${g.chaos.outage ? 'Remove Outage' : 'Inject Outage'}
+                        </button>
+                        <button class="chaos-btn ${g.chaos.corrupt ? 'active' : ''}" onclick="toggleCorruption('${g.id}', ${!g.chaos.corrupt})">
+                            ${g.chaos.corrupt ? 'Fix Schema' : 'Corrupt Schema'}
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function renderLedgerTable(transactions) {
+            const body = document.getElementById('ledger-body');
+            body.innerHTML = '';
+
+            if (transactions.length === 0) {
+                body.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-secondary);">No ledger records found.</td></tr>`;
+                return;
+            }
+
+            transactions.forEach(t => {
+                let statusClass = 'tag-initiated';
+                if (t.status === 'SUCCESS') statusClass = 'tag-success';
+                else if (t.status === 'FAILED') statusClass = 'tag-failed';
+                else if (t.status === 'GATEWAY_PENDING') statusClass = 'tag-pending';
+
+                const row = document.createElement('tr');
+                
+                // Format timestamp
+                const date = new Date(t.created_at);
+                const timeStr = date.toLocaleTimeString();
+                
+                row.innerHTML = `
+                    <td style="color: var(--text-secondary);">${timeStr}</td>
+                    <td style="font-family: monospace; font-weight: 500;">${t.transaction_id}</td>
+                    <td>${t.merchant_id}</td>
+                    <td style="font-weight: 600;">$${t.amount.toFixed(2)}</td>
+                    <td>${t.currency}</td>
+                    <td style="text-transform: capitalize;">${t.payment_method.replace('_', ' ')}</td>
+                    <td style="font-weight: 500; color: #a5b4fc;">${t.gateway_name || 'Evaluating...'}</td>
+                    <td><span class="status-tag ${statusClass}">${t.status}</span></td>
+                `;
+                body.appendChild(row);
+            });
+        }
+
+        // Administrative Chaos API interactions
+        async function setLatency(gatewayId) {
+            const input = document.querySelector(`.latency-val-input[data-gateway="${gatewayId}"]`);
+            const latencyMs = parseInt(input.value) || 0;
+            try {
+                const res = await fetch('/api/v1/chaos/simulate-latency', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ gateway_name: gatewayId, latency_ms: latencyMs })
+                });
+                const data = await res.json();
+                printToConsole(data);
+                fetchGatewayStatus();
+            } catch (err) {
+                printToConsole(err.message, true);
+            }
+        }
+
+        async function toggleOutage(gatewayId, enabled) {
+            try {
+                const res = await fetch('/api/v1/chaos/simulate-outage', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ gateway_name: gatewayId, enabled: enabled })
+                });
+                const data = await res.json();
+                printToConsole(data);
+                fetchGatewayStatus();
+            } catch (err) {
+                printToConsole(err.message, true);
+            }
+        }
+
+        async function toggleCorruption(gatewayId, enabled) {
+            try {
+                const res = await fetch('/api/v1/chaos/corrupt-payload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ gateway_name: gatewayId, enabled: enabled })
+                });
+                const data = await res.json();
+                printToConsole(data);
+                fetchGatewayStatus();
+            } catch (err) {
+                printToConsole(err.message, true);
+            }
+        }
+
+        // Submit Payment transaction
+        async function submitPayment(event) {
+            event.preventDefault();
+            const transaction_id = document.getElementById('tx_id').value;
+            const idempotency_key = document.getElementById('idem_key').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const payment_method = document.getElementById('payment_method').value;
+
+            const payload = {
+                transaction_id,
+                merchant_id: "merchant_12",
+                amount,
+                currency: "USD",
+                payment_method,
+                idempotency_key
+            };
+
+            printToConsole("Sending HTTP POST /api/v1/payments/initiate...");
+
+            try {
+                const response = await fetch('/api/v1/payments/initiate', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-Transaction-ID': transaction_id
+                    },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                printToConsole(data, !response.ok);
+                
+                // Immediately refresh database values
+                fetchTransactions();
+                fetchGatewayStatus();
+            } catch (err) {
+                printToConsole(err.message, true);
+            }
+        }
+
+        // Set up periodic dashboard polling
+        fetchGatewayStatus();
+        fetchTransactions();
+        setInterval(fetchGatewayStatus, 1500);
+        setInterval(fetchTransactions, 2000);
+    </script>
+</body>
+</html>
