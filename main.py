@@ -6,6 +6,7 @@ import asyncio
 import uuid
 import logging
 import structlog
+import httpx
 from fastapi import FastAPI, Depends, Request, BackgroundTasks, HTTPException, status
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.exceptions import RequestValidationError
