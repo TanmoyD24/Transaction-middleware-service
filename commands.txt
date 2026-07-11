@@ -1,0 +1,50 @@
+Here are all the commands needed to run, monitor, and test the project.
+
+  ### 1. Build and Run the Project
+
+  To build and start all containers (PostgreSQL, Redis, and FastAPI) in detached (background) mode, run:
+
+    sudo docker compose up --build -d
+
+  To run in the foreground to monitor live output logs, run:
+
+    sudo docker compose up --build
+
+  ### 2. Monitor Container Status
+
+  To list the running services and verify their health status, run:
+
+    sudo docker compose ps
+
+  To view the live log streams of individual components, run:
+
+    # View all logs
+    sudo docker compose logs -f
+
+    # View only the FastAPI app logs
+    sudo docker compose logs -f web
+
+    # View only the PostgreSQL database logs
+    sudo docker compose logs -f db
+
+  ### 3. Run the Integration Tests
+
+  To run the automated integration test suite checking validation, webhooks, and routing failovers:
+
+    # Copy the test script to the running web container
+    sudo docker cp test_smart_router.py juspay-web-1:/app/test_smart_router.py
+
+    # Execute the test suite inside the container
+    sudo docker exec -it juspay-web-1 python test_smart_router.py
+
+  ### 4. Stop the Services
+
+  To stop and remove all application containers and networks, run:
+
+    sudo docker compose down
+
+  ### 5. Accessing the UI Dashboard
+
+  Open your web browser and navigate to:
+
+    http://localhost:8000
